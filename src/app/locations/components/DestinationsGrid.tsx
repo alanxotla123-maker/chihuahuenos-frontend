@@ -29,8 +29,8 @@ export default function DestinationsGrid() {
   const filtered = locations.filter(
     (loc) =>
       loc.locationName.toLowerCase().includes(search.toLowerCase()) ||
-      loc.locationCity.toLowerCase().includes(search.toLowerCase()) ||
-      loc.locationState.toLowerCase().includes(search.toLowerCase())
+      loc.startingLocation.toLowerCase().includes(search.toLowerCase()) ||
+      loc.finalLocation.toLowerCase().includes(search.toLowerCase())
   );
 
   return (

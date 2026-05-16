@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Location } from "../data/destinations";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 export default function LocationCard({ location }: Props) {
   return (
+    <Link href={`/locations/${location.locationId}`} className="block">
     <div className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1 border border-gray-100">
       {/* Color header */}
       <div className="h-32 bg-gradient-to-br from-brand to-brand-dark relative overflow-hidden">
@@ -65,10 +67,10 @@ export default function LocationCard({ location }: Props) {
             </svg>
             <div>
               <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
-                Ciudad
+                Origen
               </p>
               <p className="text-sm font-medium text-gray-800">
-                {location.locationCity}
+                {location.startingLocation}
               </p>
             </div>
           </div>
@@ -91,10 +93,10 @@ export default function LocationCard({ location }: Props) {
             </svg>
             <div>
               <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
-                Estado
+                Destino
               </p>
               <p className="text-sm font-medium text-gray-800">
-                {location.locationState}
+                {location.finalLocation}
               </p>
             </div>
           </div>
@@ -126,7 +128,7 @@ export default function LocationCard({ location }: Props) {
                 Dirección
               </p>
               <p className="text-sm text-gray-600 leading-relaxed">
-                {location.locationAddress}
+                {location.startingLocation}
               </p>
             </div>
           </div>
@@ -158,5 +160,6 @@ export default function LocationCard({ location }: Props) {
         </button>
       </div>
     </div>
+    </Link>
   );
 }
