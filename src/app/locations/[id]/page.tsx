@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Header from "@/components/Header";
 import { Location } from "../data/destinations";
+import SeatSelectionModal from "../components/SeatSelectionModal";
 
 interface Schedule {
   scheduleId: string;
   locationId: string;
+  truckId?: string;
   dayOfWeek: number;
   departureTime: string;
   arrivalTime: string;
@@ -58,6 +60,8 @@ export default function LocationDetailPage() {
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [weekDays, setWeekDays] = useState<Date[]>(getWeekDays(new Date()));
+
+  const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null);
 
   // Filtros
   const [filterTime, setFilterTime] = useState<string | null>(null);
@@ -348,7 +352,10 @@ export default function LocationDetailPage() {
                       </p>
                       <p className="text-[10px] text-gray-400">MXN</p>
                     </div>
-                    <button className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors whitespace-nowrap">
+                    <button
+                      onClick={() => setSelectedSchedule(schedule)}
+                      className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-5 py-2.5 rounded-lg transition-colors whitespace-nowrap"
+                    >
                       Seleccionar
                     </button>
                   </div>
@@ -415,6 +422,16 @@ export default function LocationDetailPage() {
           </p>
         </div>
       </footer>
+
+      {/* Seat Selection Modal */}
+      {selectedSchedule && (
+        <SeatSelectionModal
+          schedule={selectedSchedule}
+          onClose={() => setSelectedSchedule(null)}
+          selectedDateStr={selectedDateStr}
+          tripDateISO={selectedDate.toISOString().split("T")[0]}
+        />
+      )}
     </div>
   );
 }

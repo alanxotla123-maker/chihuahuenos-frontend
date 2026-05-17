@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { Location } from "../data/destinations";
 import LocationCard from "./DestinationCard";
 
-export default function DestinationsGrid() {
+function DestinationsGridContent() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+
+  const searchParams = useSearchParams();
+  const queryOrigen = searchParams.get("origen") || "";
+  const queryDestino = searchParams.get("destino") || "";
 
   useEffect(() => {
     const fetchLocations = async () => {
@@ -26,15 +31,57 @@ export default function DestinationsGrid() {
     fetchLocations();
   }, []);
 
-  const filtered = locations.filter(
-    (loc) =>
-      loc.locationName.toLowerCase().includes(search.toLowerCase()) ||
-      loc.startingLocation.toLowerCase().includes(search.toLowerCase()) ||
-      loc.finalLocation.toLowerCase().includes(search.toLowerCase())
-  );
+  // Reactive pre-filtering of locations based on homepage query parameters AND text input search
+  const filtered = useMemo(() => {
+    return locations.filter((loc) => {
+      // 1. Match homepage query parameters if present
+      const matchesQueryOrigen = queryOrigen
+        ? loc.startingLocation.toLowerCase().includes(queryOrigen.toLowerCase())
+        : true;
+      const matchesQueryDestino = queryDestino
+        ? loc.finalLocation.toLowerCase().includes(queryDestino.toLowerCase())
+        : true;
+
+      // 2. Match local manual input search text
+      const matchesSearchText = search
+        ? loc.locationName.toLowerCase().includes(search.toLowerCase()) ||
+          loc.startingLocation.toLowerCase().includes(search.toLowerCase()) ||
+          loc.finalLocation.toLowerCase().includes(search.toLowerCase())
+        : true;
+
+      return matchesQueryOrigen && matchesQueryDestino && matchesSearchText;
+    });
+  }, [locations, queryOrigen, queryDestino, search]);
+
+  const handleClearFilters = () => {
+    // Clear search parameters without a full reload, resetting history state
+    window.history.replaceState(null, "", "/locations");
+    window.location.reload();
+  };
 
   return (
     <section className="py-14 px-6 max-w-7xl mx-auto">
+      
+      {/* Active Search Filter Badge Notification */}
+      {(queryOrigen || queryDestino) && (
+        <div className="mb-8 p-4 bg-orange-50 border border-orange-100 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-brand font-bold">
+            <span className="flex items-center gap-1.5">
+              <span>📍</span> Filtro de búsqueda activo:
+            </span>
+            <span className="text-gray-700 bg-white border border-gray-100 py-1 px-3 rounded-full text-xs font-bold shadow-sm">
+              {queryOrigen || "Cualquier Origen"} ➔ {queryDestino || "Cualquier Destino"}
+            </span>
+          </div>
+          <button
+            onClick={handleClearFilters}
+            className="text-xs text-brand hover:text-brand-dark font-extrabold underline transition-colors shrink-0"
+          >
+            Limpiar Filtros de Viaje
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
         <div>
@@ -46,7 +93,7 @@ export default function DestinationsGrid() {
           </p>
         </div>
 
-        {/* Search filter */}
+        {/* Search filter input */}
         <div className="relative max-w-xs w-full">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -64,10 +111,10 @@ export default function DestinationsGrid() {
           </svg>
           <input
             type="text"
-            placeholder="Buscar destino..."
+            placeholder="Filtrar por ciudad..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all"
+            className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all shadow-sm"
           />
         </div>
       </div>
@@ -75,33 +122,14 @@ export default function DestinationsGrid() {
       {/* Loading state */}
       {loading && (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
-          <svg
-            className="animate-spin h-8 w-8 text-brand"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            />
-          </svg>
+          <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
           <p className="text-sm text-gray-500">Cargando ubicaciones...</p>
         </div>
       )}
 
       {/* Error state */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center shadow-sm">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             className="h-8 w-8 text-red-400 mx-auto mb-2"
@@ -123,11 +151,10 @@ export default function DestinationsGrid() {
         </div>
       )}
 
-      {/* Grid */}
+      {/* Grid List */}
       {!loading && !error && (
         <>
-          {/* Count */}
-          <p className="text-xs text-gray-400 mb-4">
+          <p className="text-xs text-gray-400 mb-4 font-semibold uppercase tracking-wider">
             {filtered.length} ubicación{filtered.length !== 1 ? "es" : ""}{" "}
             encontrada{filtered.length !== 1 ? "s" : ""}
           </p>
@@ -154,18 +181,28 @@ export default function DestinationsGrid() {
                   d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <p className="text-gray-400 text-sm">
-                No se encontraron ubicaciones{" "}
-                {search && (
-                  <>
-                    para &quot;<strong>{search}</strong>&quot;
-                  </>
-                )}
+              <p className="text-gray-400 text-sm font-medium">
+                No se encontraron ubicaciones para los filtros seleccionados.
               </p>
             </div>
           )}
         </>
       )}
     </section>
+  );
+}
+
+export default function DestinationsGrid() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
+          <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-sm text-gray-500">Cargando destinos...</p>
+        </div>
+      }
+    >
+      <DestinationsGridContent />
+    </Suspense>
   );
 }

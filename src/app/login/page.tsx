@@ -31,7 +31,12 @@ export default function LoginPage() {
       }
 
       sessionStorage.setItem("userSession", JSON.stringify(data.user));
-      router.push("/");
+      
+      if (data.user.role === 'admin') {
+        router.push("/admin");
+      } else {
+        router.push("/");
+      }
     } catch (err: unknown) {
       setError((err as Error).message);
     } finally {
