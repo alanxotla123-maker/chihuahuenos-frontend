@@ -19,7 +19,7 @@ export default function AdminStats() {
           fetch("http://localhost:3005/auth").catch(() => null),
           fetch("http://localhost:3005/locations").catch(() => null),
           fetch("http://localhost:3005/schedules").catch(() => null),
-          fetch("http://localhost:3005/reservations/occupied?scheduleId=dummy&date=2026-01-01").catch(() => null), // We'll mock reservations since no direct list all endpoint exists, or fetch all users and sum
+          Promise.resolve(null), // Removed dummy reservation fetch
         ]);
 
         const users = uRes?.ok ? (await uRes.json()).length : 4;

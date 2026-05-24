@@ -22,6 +22,7 @@ interface AuthContextType {
   user: SessionUser | null;
   isLoggedIn: boolean;
   isAdmin: boolean;
+  login: (userData: SessionUser) => void;
   logout: () => void;
 }
 
@@ -29,6 +30,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoggedIn: false,
   isAdmin: false,
+  login: () => {},
   logout: () => {},
 });
 
@@ -50,6 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const login = useCallback((userData: SessionUser) => {
+    sessionStorage.setItem("userSession", JSON.stringify(userData));
+    setUser(userData);
+  }, []);
+
   const logout = useCallback(() => {
     sessionStorage.removeItem("userSession");
     localStorage.removeItem("userSession");
@@ -64,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isLoggedIn: !!user,
         isAdmin: user?.role === "admin",
+        login,
         logout,
       }}
     >

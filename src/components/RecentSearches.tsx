@@ -9,9 +9,9 @@ export default function RecentSearches() {
     <section className="py-12 px-6 max-w-7xl mx-auto w-full">
       <div className="flex items-center gap-2 mb-6">
         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <h2 className="text-2xl font-bold text-gray-800">Búsquedas Recientes</h2>
+        <h2 className="text-2xl font-bold text-gray-800">Viajes Disponibles</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

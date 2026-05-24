@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 interface Props {
@@ -14,43 +14,171 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
   const totalSeats = schedule.truck?.totalSeats || 40;
   const [occupiedSeats, setOccupiedSeats] = useState<number[]>([]);
   const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
+  const [timeLeft, setTimeLeft] = useState<number>(300); // 5 minutes in seconds
+  const [isLocking, setIsLocking] = useState(false);
+  
   const router = useRouter();
+  const passengerNameRef = useRef<string>("");
 
   useEffect(() => {
+    // Determine the user identifier for locking
+    const sessionStr = localStorage.getItem('userSession') || sessionStorage.getItem('userSession');
+    if (sessionStr) {
+      const sessionUser = JSON.parse(sessionStr);
+      passengerNameRef.current = sessionUser.username || sessionUser.email || 'Pasajero';
+    } else {
+      // Create a temporary guest ID for holding the lock if not logged in
+      const guestId = sessionStorage.getItem('guestLockId') || `Invitado-${Math.random().toString(36).substr(2, 9)}`;
+      sessionStorage.setItem('guestLockId', guestId);
+      passengerNameRef.current = guestId;
+    }
+  }, []);
+
+  const fetchOccupied = () => {
     if (schedule.scheduleId && tripDateISO) {
       fetch(`http://localhost:3005/reservations/occupied?scheduleId=${schedule.scheduleId}&date=${tripDateISO}`)
         .then(res => res.json())
         .then(data => {
-          if (Array.isArray(data)) setOccupiedSeats(data);
+          if (Array.isArray(data)) {
+            // We only set occupied seats that WE haven't selected, to avoid UI flicker
+            setOccupiedSeats(data);
+          }
         })
         .catch(console.error);
     }
+  };
+
+  // Poll for occupied seats every 5 seconds to see other users' locks
+  useEffect(() => {
+    fetchOccupied();
+    const interval = setInterval(fetchOccupied, 5000);
+    return () => clearInterval(interval);
   }, [schedule.scheduleId, tripDateISO]);
 
-  const toggleSeat = (seat: number) => {
-    if (occupiedSeats.includes(seat)) return;
-    if (selectedSeats.includes(seat)) {
-      setSelectedSeats(selectedSeats.filter((s) => s !== seat));
-    } else {
-      setSelectedSeats([...selectedSeats, seat]);
+  // Timer logic
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (selectedSeats.length > 0 && timeLeft > 0) {
+      timer = setInterval(() => {
+        setTimeLeft(prev => prev - 1);
+      }, 1000);
+    } else if (selectedSeats.length > 0 && timeLeft === 0) {
+      // Timer expired!
+      alert("El tiempo para completar tu reservación ha expirado. Los asientos han sido liberados.");
+      handleReleaseAll();
     }
+    return () => clearInterval(timer);
+  }, [selectedSeats.length, timeLeft]);
+
+  // Format time (MM:SS)
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleReleaseAll = async () => {
+    for (const seat of selectedSeats) {
+      try {
+        await fetch('http://localhost:3005/reservations/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scheduleId: schedule.scheduleId,
+            tripDate: tripDateISO,
+            seatNumber: seat,
+            passengerName: passengerNameRef.current
+          })
+        });
+      } catch (err) {
+        console.error("Error unlocking seat:", err);
+      }
+    }
+    setSelectedSeats([]);
+    setTimeLeft(300);
+    fetchOccupied();
+  };
+
+  const handleClose = () => {
+    if (selectedSeats.length > 0) {
+      handleReleaseAll();
+    }
+    onClose();
+  };
+
+  const toggleSeat = async (seat: number) => {
+    if (isLocking) return;
+    
+    // Si ya está ocupado y no lo tenemos nosotros, ignorar
+    if (occupiedSeats.includes(seat) && !selectedSeats.includes(seat)) return;
+
+    setIsLocking(true);
+
+    if (selectedSeats.includes(seat)) {
+      // Unlock
+      try {
+        await fetch('http://localhost:3005/reservations/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scheduleId: schedule.scheduleId,
+            tripDate: tripDateISO,
+            seatNumber: seat,
+            passengerName: passengerNameRef.current
+          })
+        });
+        
+        const newSelected = selectedSeats.filter((s) => s !== seat);
+        setSelectedSeats(newSelected);
+        if (newSelected.length === 0) setTimeLeft(300);
+      } catch (err) {
+        console.error(err);
+        alert("Error al liberar el asiento.");
+      }
+    } else {
+      // Lock
+      try {
+        const res = await fetch('http://localhost:3005/reservations/lock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scheduleId: schedule.scheduleId,
+            tripDate: tripDateISO,
+            seatNumber: seat,
+            passengerName: passengerNameRef.current
+          })
+        });
+
+        if (!res.ok) {
+          throw new Error("El asiento ya fue tomado por otro usuario.");
+        }
+
+        setSelectedSeats([...selectedSeats, seat]);
+        setTimeLeft(300); // Reset timer to 5 mins on new selection
+      } catch (err: any) {
+        console.error(err);
+        alert(err.message || "Error al bloquear el asiento.");
+        fetchOccupied(); // Refresh because it might be taken
+      }
+    }
+    
+    setIsLocking(false);
   };
 
   const handleBook = async () => {
     if (selectedSeats.length === 0) return;
     
-    // Check if user is logged in
+    // Check real login
     const sessionStr = localStorage.getItem('userSession') || sessionStorage.getItem('userSession');
     if (!sessionStr) {
-      alert('Por favor inicia sesión para poder continuar con tu reserva.');
+      alert('Por favor inicia sesión para poder pagar tu reserva. (Tus asientos se liberarán al salir).');
+      handleReleaseAll();
       router.push('/login');
       return;
     }
-    
-    const sessionUser = JSON.parse(sessionStr);
-    const passengerName = sessionUser.username || sessionUser.email || 'Pasajero';
 
     try {
+      // The lock will be upgraded to booked automatically by the backend create method
       for (const seat of selectedSeats) {
         await fetch('http://localhost:3005/reservations', {
           method: 'POST',
@@ -59,16 +187,22 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
             scheduleId: schedule.scheduleId,
             tripDate: tripDateISO,
             seatNumber: seat,
-            passengerName: passengerName
+            passengerName: passengerNameRef.current
           })
         });
       }
       alert(`¡Se reservaron los asientos: ${selectedSeats.join(", ")} exitosamente!`);
+      setSelectedSeats([]); // Clear them so they don't get unlocked on close
       onClose();
     } catch (error) {
-      alert('Error al reservar los asientos. Por favor intenta de nuevo.');
+      alert('Error al procesar el pago de los asientos. Por favor intenta de nuevo.');
       console.error(error);
     }
+  };
+
+  // We consider a seat "occupied visually" if it is in occupiedSeats BUT NOT in selectedSeats
+  const isSeatOccupiedVisually = (seatNum: number) => {
+    return occupiedSeats.includes(seatNum) && !selectedSeats.includes(seatNum);
   };
 
   return (
@@ -77,13 +211,20 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
         {/* Header */}
         <div className="bg-brand text-white p-5 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold">Selección de Asientos</h2>
+            <h2 className="text-xl font-bold flex items-center gap-3">
+              Selección de Asientos
+              {selectedSeats.length > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-sm font-bold flex items-center gap-1 bg-white/20 border border-white/40 ${timeLeft <= 60 ? 'text-red-300 animate-pulse' : 'text-white'}`}>
+                  ⏳ {formatTime(timeLeft)}
+                </span>
+              )}
+            </h2>
             <p className="text-sm text-white/80 mt-1">
               {selectedDateStr} • {schedule.departureTime} a {schedule.arrivalTime} • ${schedule.price} MXN
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 hover:bg-white/20 rounded-lg transition-colors"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -104,11 +245,11 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-4 h-4 rounded bg-gray-300"></div>
-                <span className="text-sm text-gray-600">Ocupado</span>
+                <span className="text-sm text-gray-600">Ocupado / Bloqueado</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-4 h-4 rounded bg-brand"></div>
-                <span className="text-sm text-gray-600">Seleccionado</span>
+                <span className="text-sm text-gray-600">Tu Selección</span>
               </div>
             </div>
 
@@ -140,7 +281,7 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
                 </p>
               </div>
             ) : (
-              <div className="bg-gray-100 p-6 rounded-[3rem] border-4 border-gray-300 shadow-inner w-full max-w-sm relative">
+              <div className={`bg-gray-100 p-6 rounded-[3rem] border-4 border-gray-300 shadow-inner w-full max-w-sm relative ${isLocking ? 'opacity-70 pointer-events-none' : ''}`}>
                 {/* Frente del camión (volante) */}
                 <div className="flex justify-end mb-8 pr-4">
                   <div className="w-8 h-8 rounded-full border-4 border-gray-400 bg-gray-200 flex items-center justify-center">
@@ -154,7 +295,7 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
                   
                   {Array.from({ length: totalSeats }).map((_, i) => {
                     const seatNum = i + 1;
-                    const isOccupied = occupiedSeats.includes(seatNum);
+                    const isOccupied = isSeatOccupiedVisually(seatNum);
                     const isSelected = selectedSeats.includes(seatNum);
                     
                     // Separación para el pasillo (entre columna 2 y 3)
@@ -192,14 +333,14 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
         {/* Footer actions */}
         <div className="bg-gray-50 p-4 border-t border-gray-200 flex justify-end gap-3">
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="px-6 py-2.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-200 transition-colors"
           >
             Cancelar
           </button>
           <button
             onClick={handleBook}
-            disabled={selectedSeats.length === 0 || !schedule.truckId}
+            disabled={selectedSeats.length === 0 || !schedule.truckId || isLocking}
             className="px-6 py-2.5 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Continuar al Pago

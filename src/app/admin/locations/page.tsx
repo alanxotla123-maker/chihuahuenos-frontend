@@ -32,6 +32,7 @@ export default function AdminLocations() {
     IdTruck: "",
     imageUrl: "",
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
   const fetchLocations = () => {
     setLoading(true);
@@ -67,29 +68,55 @@ export default function AdminLocations() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setImageFile(e.target.files[0]);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let finalImageUrl = formData.imageUrl;
+
+      // 1. Si hay un archivo seleccionado, subirlo al Bucket S3 primero
+      if (imageFile) {
+        const fileData = new FormData();
+        fileData.append("file", imageFile);
+
+        const uploadRes = await fetch("http://localhost:3005/uploads/image", {
+          method: "POST",
+          body: fileData,
+        });
+
+        if (!uploadRes.ok) throw new Error("Error subiendo imagen al bucket");
+        const uploadJson = await uploadRes.json();
+        finalImageUrl = uploadJson.imageUrl; // Obtener URL de la nube
+      }
+
+      const submissionData = { ...formData, imageUrl: finalImageUrl };
+
+      // 2. Guardar la ruta en la Base de Datos
       if (isEditing && currentLocation?.locationId) {
         // UPDATE
         await fetch(`http://localhost:3005/locations/${currentLocation.locationId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(submissionData),
         });
       } else {
         // CREATE
         await fetch("http://localhost:3005/locations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(submissionData),
         });
       }
       resetForm();
       fetchLocations();
     } catch (error) {
       console.error("Error guardando:", error);
-      alert("Hubo un error al guardar.");
+      alert("Hubo un error al guardar o subir la imagen.");
     }
   };
 
@@ -183,10 +210,23 @@ export default function AdminLocations() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">URL de Imagen</label>
-                <input type="text" name="imageUrl" value={formData.imageUrl} onChange={handleInputChange} className="w-full p-2 border rounded-md text-sm outline-none focus:border-brand" placeholder="/locations/barrancas.png" />
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Imagen del Destino</label>
+                <div className="flex flex-col gap-2">
+                  {formData.imageUrl && (
+                    <div className="w-full h-32 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+                      <img src={formData.imageUrl} alt="Vista previa" className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <input 
+                    type="file" 
+                    accept="image/*"
+                    onChange={handleFileChange} 
+                    className="w-full p-2 border rounded-md text-sm outline-none focus:border-brand file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand/10 file:text-brand hover:file:bg-brand/20 cursor-pointer" 
+                  />
+                  <p className="text-xs text-gray-400">Selecciona una imagen de tu computadora para subir al bucket AWS S3.</p>
+                </div>
               </div>
-              <button type="submit" className="w-full bg-brand hover:bg-brand-dark text-white font-bold py-2.5 rounded-md transition-colors mt-2">
+              <button type="submit" disabled={loading} className="w-full bg-brand hover:bg-brand-dark text-white font-bold py-2.5 rounded-md transition-colors mt-2 disabled:opacity-50">
                 {isEditing ? "Guardar Cambios" : "Crear Destino"}
               </button>
             </form>

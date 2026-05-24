@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import camionImg from "@/image/camion.png";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -11,6 +12,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+  const { login } = useAuth();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +32,8 @@ export default function LoginPage() {
         throw new Error(data.message || "Error al iniciar sesión");
       }
 
-      sessionStorage.setItem("userSession", JSON.stringify(data.user));
+      // Update global context state synchronously
+      login(data.user);
       
       if (data.user.role === 'admin') {
         router.push("/admin");

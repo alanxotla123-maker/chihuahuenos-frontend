@@ -1,30 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 export default function Header() {
   const { isLoggedIn, isAdmin, user, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <header className="flex items-center justify-between px-6 py-4 bg-white shadow-sm sticky top-0 z-50">
       {/* ── Logo + Nav ── */}
       <div className="flex items-center space-x-8">
-        <Link href="/" className="text-2xl font-bold text-brand">
+        <Link href="/locations" className="text-2xl font-bold text-brand">
           Chihuahueños
         </Link>
         <nav className="hidden md:flex space-x-6 text-sm font-semibold text-gray-700">
           <Link
             href="/locations"
-            className="hover:text-brand border-b-2 border-brand pb-1"
+            className={`hover:text-brand transition-colors pb-1 border-b-2 ${
+              pathname === "/locations" || pathname === "/"
+                ? "border-brand text-brand"
+                : "border-transparent"
+            }`}
           >
             Explorar
           </Link>
           <Link
             href="/mis-viajes"
-            className="hover:text-brand transition-colors pb-1 border-b-2 border-transparent"
+            className={`hover:text-brand transition-colors pb-1 border-b-2 ${
+              pathname === "/mis-viajes"
+                ? "border-brand text-brand"
+                : "border-transparent"
+            }`}
           >
             Mis Viajes
           </Link>
@@ -32,47 +41,22 @@ export default function Header() {
           {isAdmin && (
             <Link
               href="/admin"
-              className="hover:text-brand transition-colors pb-1 border-b-2 border-transparent text-orange-600"
+              className={`hover:text-brand transition-colors pb-1 border-b-2 text-orange-600 ${
+                pathname?.startsWith("/admin")
+                  ? "border-brand"
+                  : "border-transparent"
+            }`}
             >
               Panel Admin
             </Link>
           )}
-          <Link
-            href="/locations"
-            className="hover:text-brand transition-colors pb-1 border-b-2 border-transparent"
-          >
-            Sucursales
-          </Link>
-          <Link
-            href="/ayuda"
-            className="hover:text-brand transition-colors pb-1 border-b-2 border-transparent"
-          >
-            Ayuda
-          </Link>
+
         </nav>
       </div>
 
       {/* ── Right side ── */}
       <div className="flex items-center space-x-3">
-        {/* Notificaciones (siempre visible si logueado) */}
-        {isLoggedIn && (
-          <button className="text-gray-600 hover:text-brand transition-colors">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-              />
-            </svg>
-          </button>
-        )}
+
 
         {isLoggedIn ? (
           /* ── Sesión activa ── */
@@ -116,7 +100,7 @@ export default function Header() {
             <div className="relative group">
               <button
                 className="flex items-center gap-2 px-3 py-2 rounded-full border border-gray-200 hover:border-brand transition-colors focus:outline-none"
-                title={user?.name || user?.email || "Mi cuenta"}
+                title={(user as any)?.username || user?.name || user?.email || "Mi cuenta"}
               >
                 {/* Ícono perfil */}
                 <span
@@ -124,10 +108,10 @@ export default function Header() {
                     isAdmin ? "bg-orange-500" : "bg-gray-500"
                   }`}
                 >
-                  {(user?.name || user?.email || "U")[0].toUpperCase()}
+                  {((user as any)?.username || user?.name || user?.email || "U")[0].toUpperCase()}
                 </span>
                 <span className="hidden sm:block text-sm font-medium text-gray-700 max-w-[120px] truncate">
-                  {user?.name || user?.email?.split("@")[0] || "Mi cuenta"}
+                  {(user as any)?.username || user?.name || user?.email?.split("@")[0] || "Mi cuenta"}
                 </span>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -150,7 +134,7 @@ export default function Header() {
                 <div className="px-4 py-2 border-b border-gray-100">
                   <p className="text-xs text-gray-500">Sesión iniciada como</p>
                   <p className="text-sm font-semibold text-gray-800 truncate">
-                    {user?.email || "—"}
+                    {(user as any)?.username || user?.name || user?.email || "—"}
                   </p>
                   <span
                     className={`text-xs font-bold ${

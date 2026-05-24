@@ -13,16 +13,22 @@ export default function LocationCard({ location }: Props) {
     <div className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1 border border-gray-100">
       {/* Color header */}
       <div className="h-32 bg-gradient-to-br from-brand to-brand-dark relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20">
-          <svg
-            viewBox="0 0 400 120"
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-full h-full"
-          >
-            <circle cx="350" cy="-20" r="100" fill="white" opacity="0.1" />
-            <circle cx="50" cy="130" r="80" fill="white" opacity="0.08" />
-          </svg>
-        </div>
+        {location.imageUrl ? (
+          <img src={location.imageUrl} alt={location.locationName} className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 opacity-20">
+            <svg
+              viewBox="0 0 400 120"
+              xmlns="http://www.w3.org/2000/svg"
+              className="w-full h-full"
+            >
+              <circle cx="350" cy="-20" r="100" fill="white" opacity="0.1" />
+              <circle cx="50" cy="130" r="80" fill="white" opacity="0.08" />
+            </svg>
+          </div>
+        )}
+        {/* Overlay oscuro para que el texto se lea bien encima de la imagen */}
+        <div className="absolute inset-0 bg-black/40"></div>
         <div className="absolute bottom-4 left-5 right-5">
           <div className="flex items-center gap-2">
             <span className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">

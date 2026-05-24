@@ -1,29 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function LocationsHero() {
   const [origen, setOrigen] = useState("");
   const [destino, setDestino] = useState("");
   const [fecha, setFecha] = useState("");
 
+  const [uniqueOrigins, setUniqueOrigins] = useState<string[]>([]);
+  const [uniqueDestinations, setUniqueDestinations] = useState<string[]>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetch("http://localhost:3005/locations")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          const origins = Array.from(new Set(data.map((l: any) => l.startingLocation).filter(Boolean)));
+          const destinations = Array.from(new Set(data.map((l: any) => l.finalLocation).filter(Boolean)));
+          setUniqueOrigins(origins as string[]);
+          setUniqueDestinations(destinations as string[]);
+        }
+      })
+      .catch((err) => console.error("Error fetching locations:", err));
+  }, []);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Buscando:", { origen, destino, fecha });
+    const params = new URLSearchParams();
+    if (origen) params.set("origen", origen);
+    if (destino) params.set("destino", destino);
+    // If you add date filtering later, you can add it here too
+    
+    router.push(`/locations?${params.toString()}`);
   };
 
   return (
     <section className="relative h-[480px] flex items-end justify-center bg-cover bg-center overflow-hidden">
-      {/* Background gradient */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 bg-cover bg-center"
         style={{
-          background:
-            "linear-gradient(135deg, #1a0e00 0%, #3d2200 25%, #5a4030 50%, #8a7060 75%, #c0a890 100%)",
+          backgroundImage: "url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?ixlib=rb-4.0.3&auto=format&fit=crop&w=2021&q=80')",
         }}
       />
       {/* Subtle overlay for depth */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/40" />
+      <div className="absolute inset-0 bg-black/40" />
 
       <div className="relative z-10 w-full max-w-6xl mx-auto px-6 pb-16">
         <h1 className="text-5xl font-extrabold text-white mb-3 drop-shadow-lg leading-tight max-w-xl">
@@ -53,17 +75,20 @@ export default function LocationsHero() {
                 clipRule="evenodd"
               />
             </svg>
-            <div className="flex-1">
+            <div className="flex-1 w-full">
               <p className="text-[11px] font-semibold text-gray-500 leading-none mb-0.5">
                 Origen
               </p>
-              <input
-                type="text"
-                placeholder="¿De dónde?"
+              <select
                 value={origen}
                 onChange={(e) => setOrigen(e.target.value)}
-                className="w-full text-sm text-gray-800 bg-transparent outline-none placeholder:text-gray-400"
-              />
+                className="w-full text-sm text-gray-800 bg-transparent outline-none cursor-pointer truncate"
+              >
+                <option value="">¿De dónde?</option>
+                {uniqueOrigins.map((org) => (
+                  <option key={org} value={org}>{org}</option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -81,17 +106,20 @@ export default function LocationsHero() {
                 clipRule="evenodd"
               />
             </svg>
-            <div className="flex-1">
+            <div className="flex-1 w-full">
               <p className="text-[11px] font-semibold text-gray-500 leading-none mb-0.5">
                 Destino
               </p>
-              <input
-                type="text"
-                placeholder="¿A dónde?"
+              <select
                 value={destino}
                 onChange={(e) => setDestino(e.target.value)}
-                className="w-full text-sm text-gray-800 bg-transparent outline-none placeholder:text-gray-400"
-              />
+                className="w-full text-sm text-gray-800 bg-transparent outline-none cursor-pointer truncate"
+              >
+                <option value="">¿A dónde?</option>
+                {uniqueDestinations.map((dest) => (
+                  <option key={dest} value={dest}>{dest}</option>
+                ))}
+              </select>
             </div>
           </div>
 

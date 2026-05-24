@@ -83,36 +83,7 @@ export default function MisViajesPage() {
         {/* Título de la página */}
         <h1 className="text-4xl font-bold text-gray-900 mb-8">Mis Viajes</h1>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-8 border-b border-gray-200 mb-10">
-          <button
-            onClick={() => setActiveTab("proximos")}
-            className={`pb-4 text-sm font-semibold transition-colors relative ${activeTab === "proximos"
-                ? "text-brand"
-                : "text-gray-500 hover:text-gray-800"
-              }`}
-          >
-            Próximos
-            {activeTab === "proximos" && (
-              <span className="absolute bottom-0 left-0 w-full h-0.5 bg-brand rounded-t-full"></span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab("historial")}
-            className={`pb-4 text-sm font-semibold transition-colors relative ${activeTab === "historial"
-                ? "text-brand"
-                : "text-gray-500 hover:text-gray-800"
-              }`}
-          >
-            Historial
-            {activeTab === "historial" && (
-              <span className="absolute bottom-0 left-0 w-full h-0.5 bg-brand rounded-t-full"></span>
-            )}
-          </button>
-        </div>
-
-        {/* Contenido de Tabs */}
-        {activeTab === "proximos" && (
+        {/* Contenido de Viajes */}
           <div className="mb-12">
             {!isAuthenticated && !loading ? (
               <div className="py-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-gray-200">
@@ -214,81 +185,9 @@ export default function MisViajesPage() {
               </div>
             )}
           </div>
-        )}
 
-        {activeTab === "historial" && (
-          <div className="mb-12">
-            {!isAuthenticated && !loading ? (
-              <div className="py-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-gray-200">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Inicia sesión para ver tu historial</h3>
-                <p className="text-gray-500 max-w-sm mb-6">
-                  Necesitas acceder a tu cuenta para poder consultar tu historial de viajes.
-                </p>
-                <button
-                  onClick={() => router.push("/login")}
-                  className="bg-[#9A3A00] hover:bg-[#B04A00] text-white font-bold py-3 px-8 rounded-lg transition-colors shadow-md"
-                >
-                  Iniciar Sesión
-                </button>
-              </div>
-            ) : (
-              <div className="py-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-gray-200 mb-12">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">No hay viajes pasados</h3>
-                <p className="text-gray-500 max-w-sm">
-                  Aún no tienes viajes registrados en tu historial. ¡Anímate a planear tu próxima aventura!
-                </p>
-              </div>
-            )}
-          </div>
-        )}
 
-            {/* Sección Inferior: Promoción y Soporte */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Banner de Promoción */}
-              <div className="lg:col-span-2 bg-[#A34300] rounded-2xl p-8 md:p-10 relative overflow-hidden flex flex-col justify-center">
-                {/* Elemento gráfico decorativo simulando montañas */}
-                <div className="absolute right-0 bottom-0 w-64 h-64 opacity-20 pointer-events-none">
-                  <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className="w-full h-full fill-white">
-                    <path d="M100 100 L150 200 L50 200 Z" />
-                    <path d="M160 140 L200 200 L120 200 Z" />
-                  </svg>
-                </div>
 
-                <div className="relative z-10 max-w-sm">
-                  <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4 leading-tight">
-                    Descubre la Sierra Tarahumara
-                  </h2>
-                  <p className="text-white/90 text-sm mb-8 leading-relaxed font-medium">
-                    Reserva tu viaje redondo y obtén un 15% de descuento en tu próximo boleto.
-                  </p>
-                  <button className="bg-white text-[#A34300] font-bold text-sm px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors shadow-sm">
-                    Ver Promociones
-                  </button>
-                </div>
-              </div>
-
-              {/* Caja de Ayuda */}
-              <div className="bg-[#F3F3F3] rounded-2xl p-8 flex flex-col items-center justify-center text-center border border-gray-100">
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm mb-5 text-[#B04A00]">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-extrabold text-gray-900 mb-3">¿Necesitas ayuda?</h3>
-                <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                  Estamos aquí para apoyarte en cualquier momento de tu trayecto.
-                </p>
-                <a href="/ayuda" className="text-[#B04A00] font-bold text-sm hover:underline flex items-center gap-1">
-                  Contactar Soporte
-                </a>
-              </div>
-            </div>
           </main>
 
       {/* Footer Minimalista como en el diseño */}
