@@ -303,7 +303,7 @@ export default function SeatsSelectionPage() {
             <Link href="#" className="hover:text-[#b84a00]">Contacto</Link>
           </div>
           <div className="text-xs text-gray-500">
-            © 2024 Chihuahueños S.A. de C.V. Todos los derechos reservados.
+            © {new Date().getFullYear()} Chihuahueños S.A. de C.V. Todos los derechos reservados.
           </div>
         </div>
       </footer>

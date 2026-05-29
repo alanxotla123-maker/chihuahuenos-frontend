@@ -667,7 +667,7 @@ export default function AdminPassengers() {
         <div>
           <h4 className="text-base font-bold text-gray-800 tracking-tight">Chihuahueños</h4>
           <p className="text-xs text-gray-500 mt-1">
-            © 2024 Chihuahueños S.A. de C.V. Todos los derechos reservados.
+            © {new Date().getFullYear()} Chihuahueños S.A. de C.V. Todos los derechos reservados.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-xs font-semibold text-gray-600">

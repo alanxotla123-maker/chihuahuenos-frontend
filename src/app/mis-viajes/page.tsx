@@ -195,7 +195,7 @@ export default function MisViajesPage() {
           <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <span className="font-extrabold text-gray-900">Chihuahueños S.A.</span>
-              <span className="text-[11px] text-gray-500 font-medium">© 2024 Chihuahueños S.A. De C.V. All rights reserved.</span>
+              <span className="text-[11px] text-gray-500 font-medium">© {new Date().getFullYear()} Chihuahueños S.A. De C.V. All rights reserved.</span>
             </div>
             <div className="flex items-center gap-6 text-[11px] font-bold text-gray-500">
               <a href="#" className="hover:text-gray-900 transition-colors">Privacy Policy</a>

@@ -31,7 +31,6 @@ function DestinationsGridContent() {
     fetchLocations();
   }, []);
 
-  // Reactive pre-filtering of locations based on homepage query parameters AND text input search
   const filtered = useMemo(() => {
     return locations.filter((loc) => {
       // 1. Match homepage query parameters if present

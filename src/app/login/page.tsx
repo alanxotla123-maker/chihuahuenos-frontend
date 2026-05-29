@@ -186,7 +186,7 @@ export default function LoginPage() {
         <div className="login-footer-left">
           <span className="login-footer-brand">Chihuahueños</span>
           <span className="login-footer-copy">
-            © 2024 Chihuahueños S.A. de C.V. Todos los derechos reservados.
+            © {new Date().getFullYear()} Chihuahueños S.A. de C.V. Todos los derechos reservados.
           </span>
         </div>
         <nav className="login-footer-nav">
