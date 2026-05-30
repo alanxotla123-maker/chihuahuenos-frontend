@@ -363,58 +363,20 @@ export default function LocationDetailPage() {
               );
             })}
 
-          {/* Promo banner */}
-          {!loading && filteredSchedules.length > 0 && (
-            <div className="bg-gradient-to-r from-brand-dark to-brand rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
-              <div>
-                <h3 className="text-white font-bold text-lg">
-                  Viaje redondo con 15% de descuento
-                </h3>
-                <p className="text-white/80 text-sm mt-1">
-                  Aprovecha nuestra promoción exclusiva comprando tu boleto de
-                  regreso hoy mismo.
-                </p>
-              </div>
-              <button className="bg-white text-brand font-semibold text-sm px-5 py-2.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap">
-                Ver Promociones
-              </button>
-            </div>
-          )}
+          {/* Promo banner removed */}
         </div>
       </div>
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 mt-12 py-10 px-6">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <h4 className="font-bold text-gray-900 text-lg mb-2">
-              Chihuahueños
-            </h4>
-            <p className="text-sm text-gray-500 leading-relaxed">
-              Conectando el norte de México con seguridad, puntualidad y el
-              mejor servicio desde hace más de 40 años.
-            </p>
-          </div>
-          <div>
-            <h5 className="font-bold text-gray-700 text-sm mb-3 uppercase tracking-wide">
-              Compañía
-            </h5>
-            <div className="space-y-1.5 text-sm text-gray-500">
-              <p className="hover:text-brand cursor-pointer transition-colors">Términos</p>
-              <p className="hover:text-brand cursor-pointer transition-colors">Privacidad</p>
-              <p className="hover:text-brand cursor-pointer transition-colors">Facturación</p>
-            </div>
-          </div>
-          <div>
-            <h5 className="font-bold text-gray-700 text-sm mb-3 uppercase tracking-wide">
-              Ayuda
-            </h5>
-            <div className="space-y-1.5 text-sm text-gray-500">
-              <p className="hover:text-brand cursor-pointer transition-colors">Contacto</p>
-              <p className="hover:text-brand cursor-pointer transition-colors">Preguntas Frecuentes</p>
-              <p className="hover:text-brand cursor-pointer transition-colors">Sucursales</p>
-            </div>
-          </div>
+        <div className="max-w-6xl mx-auto text-center md:text-left">
+          <h4 className="font-bold text-gray-900 text-lg mb-2">
+            Chihuahueños
+          </h4>
+          <p className="text-sm text-gray-500 leading-relaxed max-w-md">
+            Conectando el norte de México con seguridad, puntualidad y el
+            mejor servicio desde hace más de 40 años.
+          </p>
         </div>
         <div className="max-w-6xl mx-auto mt-8 pt-6 border-t border-gray-100 text-center">
           <p className="text-xs text-gray-400">

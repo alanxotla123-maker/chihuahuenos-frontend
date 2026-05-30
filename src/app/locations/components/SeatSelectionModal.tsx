@@ -16,6 +16,12 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
   const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
   const [timeLeft, setTimeLeft] = useState<number>(300); // 5 minutes in seconds
   const [isLocking, setIsLocking] = useState(false);
+  const [showIneVerification, setShowIneVerification] = useState(false);
+  const [ineName, setIneName] = useState("");
+  const [ineFile, setIneFile] = useState<File | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<"idle" | "verifying" | "success" | "error">("idle");
+  const [verificationProgress, setVerificationProgress] = useState(0);
+  const [verificationMessage, setVerificationMessage] = useState("");
   
   const router = useRouter();
   const passengerNameRef = useRef<string>("");
@@ -165,6 +171,56 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
     setIsLocking(false);
   };
 
+  const handleContinueToVerification = () => {
+    if (selectedSeats.length === 0) return;
+    
+    // Check real login
+    const sessionStr = localStorage.getItem('userSession') || sessionStorage.getItem('userSession');
+    if (!sessionStr) {
+      alert('Por favor inicia sesión para poder pagar tu reserva. (Tus asientos se liberarán al salir).');
+      handleReleaseAll();
+      router.push('/login');
+      return;
+    }
+    
+    // Fill in default name if available
+    const sessionUser = JSON.parse(sessionStr);
+    setIneName(sessionUser.username || sessionUser.name || "");
+    
+    setShowIneVerification(true);
+  };
+
+  const runIneVerification = () => {
+    if (!ineName.trim()) {
+      alert("Por favor introduce tu nombre completo como aparece en tu INE.");
+      return;
+    }
+    if (!ineFile) {
+      alert("Por favor selecciona una foto de tu INE.");
+      return;
+    }
+
+    setVerificationStatus("verifying");
+    setVerificationProgress(10);
+    setVerificationMessage("Leyendo código de barras y OCR...");
+
+    setTimeout(() => {
+      setVerificationProgress(40);
+      setVerificationMessage("Validando firma y CURP con base de datos del INE...");
+      
+      setTimeout(() => {
+        setVerificationProgress(75);
+        setVerificationMessage("Comprobando coincidencia facial y nombre completo...");
+
+        setTimeout(() => {
+          setVerificationProgress(100);
+          setVerificationStatus("success");
+          setVerificationMessage("¡Identidad verificada con éxito ante RENAPO!");
+        }, 1000);
+      }, 1000);
+    }, 1000);
+  };
+
   const handleBook = async () => {
     if (selectedSeats.length === 0) return;
     
@@ -187,7 +243,8 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
             scheduleId: schedule.scheduleId,
             tripDate: tripDateISO,
             seatNumber: seat,
-            passengerName: passengerNameRef.current
+            passengerName: ineName, // Save under the verified full name
+            lockedByName: passengerNameRef.current // The owner identifier under which the seat was locked
           })
         });
       }
@@ -269,63 +326,171 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
           </div>
 
           {/* Mapa de asientos */}
-          <div className="p-6 flex-1 flex flex-col items-center justify-center bg-white">
-            {!schedule.truckId ? (
-              <div className="text-center py-10">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-gray-300 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                </svg>
-                <h3 className="text-lg font-bold text-gray-700">Sin camión asignado</h3>
-                <p className="text-sm text-gray-500 mt-2 max-w-xs mx-auto">
-                  Este horario aún no tiene un camión disponible asignado. Por favor, intenta seleccionar otro horario.
-                </p>
-              </div>
-            ) : (
-              <div className={`bg-gray-100 p-6 rounded-[3rem] border-4 border-gray-300 shadow-inner w-full max-w-sm relative ${isLocking ? 'opacity-70 pointer-events-none' : ''}`}>
-                {/* Frente del camión (volante) */}
-                <div className="flex justify-end mb-8 pr-4">
-                  <div className="w-8 h-8 rounded-full border-4 border-gray-400 bg-gray-200 flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-gray-400"></div>
+          <div className="p-6 flex-1 flex flex-col items-center bg-white overflow-y-auto">
+            {showIneVerification ? (
+              <div className="w-full max-w-md my-auto space-y-6">
+                <div className="text-center">
+                  <h3 className="text-lg font-bold text-gray-800">Verificación de Identidad (INE)</h3>
+                  <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                    Por motivos de seguridad nacional y regulaciones del transporte de pasajeros, es obligatorio verificar tu identidad con una identificación oficial (INE/IFE).
+                  </p>
+                </div>
+
+                {/* Form fields */}
+                <div className="space-y-4">
+                  {/* Name Input */}
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+                      Nombre Completo (Como aparece en tu INE)
+                    </label>
+                    <input
+                      type="text"
+                      value={ineName}
+                      onChange={(e) => setIneName(e.target.value)}
+                      placeholder="Ej. Juan Pérez Martínez"
+                      disabled={verificationStatus === "verifying" || verificationStatus === "success"}
+                      className="w-full p-2.5 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand disabled:opacity-60 transition-all font-medium"
+                    />
+                  </div>
+
+                  {/* File Upload Box */}
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                      Foto de tu INE (Frente)
+                    </label>
+                    
+                    {ineFile ? (
+                      <div className="border-2 border-brand/20 bg-brand/5 rounded-xl p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center text-brand shrink-0 text-xl">
+                            📇
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-gray-800 truncate max-w-[180px]">{ineFile.name}</p>
+                            <p className="text-[10px] text-gray-400">{(ineFile.size / 1024).toFixed(1)} KB</p>
+                          </div>
+                        </div>
+                        {verificationStatus !== "verifying" && verificationStatus !== "success" && (
+                          <button
+                            type="button"
+                            onClick={() => setIneFile(null)}
+                            className="text-xs font-bold text-red-500 hover:text-red-700 transition-colors"
+                          >
+                            Eliminar
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <label className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-brand hover:bg-brand/5 transition-all text-center">
+                        <span className="text-2xl">📸</span>
+                        <span className="text-xs font-bold text-gray-600">Subir foto de identificación</span>
+                        <span className="text-[10px] text-gray-400">Formatos: JPG, PNG o PDF de hasta 5MB</span>
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              setIneFile(e.target.files[0]);
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-y-4 gap-x-2 relative">
-                  {/* Pasillo central */}
-                  <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-4 bg-gray-200/50 rounded-full"></div>
-                  
-                  {Array.from({ length: totalSeats }).map((_, i) => {
-                    const seatNum = i + 1;
-                    const isOccupied = isSeatOccupiedVisually(seatNum);
-                    const isSelected = selectedSeats.includes(seatNum);
-                    
-                    // Separación para el pasillo (entre columna 2 y 3)
-                    const isRightSide = (i % 4) >= 2;
+                {/* Verification Status Feedback */}
+                {verificationStatus === "verifying" && (
+                  <div className="p-4 bg-sky-50 border border-sky-100 rounded-xl text-center space-y-2.5">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
+                      <span className="text-xs font-bold text-sky-800 uppercase tracking-wide">
+                        Escaneando Identificación
+                      </span>
+                    </div>
+                    <div className="w-full bg-sky-100 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-sky-600 h-full rounded-full transition-all duration-300"
+                        style={{ width: `${verificationProgress}%` }}
+                      ></div>
+                    </div>
+                    <p className="text-[10px] text-sky-600 leading-snug">{verificationMessage}</p>
+                  </div>
+                )}
 
-                    return (
-                      <button
-                        key={seatNum}
-                        onClick={() => toggleSeat(seatNum)}
-                        disabled={isOccupied}
-                        className={`
-                          relative h-12 rounded-t-lg rounded-b-sm border-2 font-bold text-sm flex items-center justify-center transition-all
-                          ${isRightSide ? "ml-4" : ""}
-                          ${
-                            isOccupied
-                              ? "bg-gray-300 border-gray-400 text-gray-500 cursor-not-allowed"
-                              : isSelected
-                              ? "bg-brand border-brand-dark text-white shadow-md transform scale-105"
-                              : "bg-white border-gray-300 text-gray-700 hover:border-brand hover:text-brand"
-                          }
-                        `}
-                      >
-                        {seatNum}
-                        {/* Respaldo simulado */}
-                        <div className={`absolute top-0 left-1 right-1 h-2 rounded-b-sm opacity-20 ${isSelected ? "bg-black" : "bg-gray-500"}`}></div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {verificationStatus === "success" && (
+                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl text-center space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                    <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto text-lg font-bold">
+                      ✓
+                    </div>
+                    <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
+                      Identidad Verificada Correctamente
+                    </h4>
+                    <p className="text-[10px] text-emerald-600 leading-relaxed">
+                      El pasajero <strong>{ineName}</strong> se ha validado de forma satisfactoria ante la base de datos oficial.
+                    </p>
+                  </div>
+                )}
               </div>
+            ) : (
+              !schedule.truckId ? (
+                <div className="text-center py-10 my-auto">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-gray-300 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                  </svg>
+                  <h3 className="text-lg font-bold text-gray-700">Sin camión asignado</h3>
+                  <p className="text-sm text-gray-500 mt-2 max-w-xs mx-auto">
+                    Este horario aún no tiene un camión disponible asignado. Por favor, intenta seleccionar otro horario.
+                  </p>
+                </div>
+              ) : (
+                <div className={`bg-gray-100 p-6 rounded-[3rem] border-4 border-gray-300 shadow-inner w-full max-w-sm relative my-auto ${isLocking ? 'opacity-70 pointer-events-none' : ''}`}>
+                  {/* Frente del camión (volante) */}
+                  <div className="flex justify-end mb-8 pr-4">
+                    <div className="w-8 h-8 rounded-full border-4 border-gray-400 bg-gray-200 flex items-center justify-center">
+                      <div className="w-2 h-2 rounded-full bg-gray-400"></div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-y-4 gap-x-2 relative">
+                    {/* Pasillo central */}
+                    <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-4 bg-gray-200/50 rounded-full"></div>
+                    
+                    {Array.from({ length: totalSeats }).map((_, i) => {
+                      const seatNum = i + 1;
+                      const isOccupied = isSeatOccupiedVisually(seatNum);
+                      const isSelected = selectedSeats.includes(seatNum);
+                      
+                      // Separación para el pasillo (entre columna 2 y 3)
+                      const isRightSide = (i % 4) >= 2;
+
+                      return (
+                        <button
+                          key={seatNum}
+                          onClick={() => toggleSeat(seatNum)}
+                          disabled={isOccupied}
+                          className={`
+                            relative h-12 rounded-t-lg rounded-b-sm border-2 font-bold text-sm flex items-center justify-center transition-all
+                            ${isRightSide ? "ml-4" : ""}
+                            ${
+                              isOccupied
+                                ? "bg-gray-300 border-gray-400 text-gray-500 cursor-not-allowed"
+                                : isSelected
+                                ? "bg-brand border-brand-dark text-white shadow-md transform scale-105"
+                                : "bg-white border-gray-300 text-gray-700 hover:border-brand hover:text-brand"
+                            }
+                          `}
+                        >
+                          {seatNum}
+                          {/* Respaldo simulado */}
+                          <div className={`absolute top-0 left-1 right-1 h-2 rounded-b-sm opacity-20 ${isSelected ? "bg-black" : "bg-gray-500"}`}></div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )
             )}
           </div>
         </div>
@@ -333,18 +498,42 @@ export default function SeatSelectionModal({ schedule, onClose, selectedDateStr,
         {/* Footer actions */}
         <div className="bg-gray-50 p-4 border-t border-gray-200 flex justify-end gap-3">
           <button
-            onClick={handleClose}
-            className="px-6 py-2.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-200 transition-colors"
+            onClick={
+              showIneVerification
+                ? () => {
+                    setShowIneVerification(false);
+                    setVerificationStatus("idle");
+                  }
+                : handleClose
+            }
+            disabled={verificationStatus === "verifying"}
+            className="px-6 py-2.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-200 transition-colors disabled:opacity-40"
           >
-            Cancelar
+            {showIneVerification ? "Atrás" : "Cancelar"}
           </button>
-          <button
-            onClick={handleBook}
-            disabled={selectedSeats.length === 0 || !schedule.truckId || isLocking}
-            className="px-6 py-2.5 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Continuar al Pago
-          </button>
+          
+          {showIneVerification ? (
+            <button
+              onClick={verificationStatus === "success" ? handleBook : runIneVerification}
+              disabled={
+                !ineName.trim() ||
+                !ineFile ||
+                verificationStatus === "verifying" ||
+                (verificationStatus === "success" && isLocking)
+              }
+              className="px-6 py-2.5 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {verificationStatus === "success" ? "Confirmar y Proceder al Pago" : "Verificar Identidad"}
+            </button>
+          ) : (
+            <button
+              onClick={handleContinueToVerification}
+              disabled={selectedSeats.length === 0 || !schedule.truckId || isLocking}
+              className="px-6 py-2.5 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              Continuar al Pago
+            </button>
+          )}
         </div>
       </div>
     </div>

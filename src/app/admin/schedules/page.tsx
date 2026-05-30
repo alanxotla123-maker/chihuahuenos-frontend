@@ -54,6 +54,7 @@ export default function AdminSchedules() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [currentSchedule, setCurrentSchedule] = useState<Schedule | null>(null);
+  const [selectedDays, setSelectedDays] = useState<number[]>([1]);
 
   const [formData, setFormData] = useState<Schedule>({
     locationId: "",
@@ -187,10 +188,14 @@ export default function AdminSchedules() {
     }
 
     // Clean optional truckId if empty
-    const submissionData = { ...formData };
+    const submissionData: any = { ...formData };
     if (!submissionData.truckId) {
       delete submissionData.truckId;
     }
+
+    // Pass the selected days array to the backend for bulk creation
+    delete submissionData.dayOfWeek;
+    submissionData.daysOfWeek = selectedDays;
 
     try {
       const res = await fetch("http://localhost:3005/schedules", {
@@ -357,13 +362,14 @@ export default function AdminSchedules() {
                 stops: 0,
                 stopsDescription: "Directo",
               });
+              setSelectedDays([1]); // Reset to Monday (Lunes)
               setShowAddModal(true);
             }}
             className="px-5 py-2.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 hover:-translate-y-0.5"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="h-4.5 w-4.5"
+              className="h-5 w-5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -510,7 +516,7 @@ export default function AdminSchedules() {
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              className="h-4.5 w-4.5"
+                              className="h-5 w-5"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -530,7 +536,7 @@ export default function AdminSchedules() {
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              className="h-4.5 w-4.5"
+                              className="h-5 w-5"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -678,24 +684,52 @@ export default function AdminSchedules() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Day of Week */}
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Día de Salida</label>
-                  <select
-                    name="dayOfWeek"
-                    value={formData.dayOfWeek}
-                    onChange={handleInputChange}
-                    className="w-full p-2.5 border rounded-xl text-sm bg-white outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
-                  >
-                    {DAYS_OF_WEEK.map((day, index) => (
-                      <option key={index} value={index}>
+              {/* Day(s) of Week Selection */}
+              <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Días de Salida</label>
+                <div className="flex flex-wrap gap-2 items-center">
+                  {DAYS_OF_WEEK.map((day, index) => {
+                    const isSelected = selectedDays.includes(index);
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => {
+                          if (selectedDays.includes(index)) {
+                            if (selectedDays.length > 1) {
+                              setSelectedDays(selectedDays.filter((d) => d !== index));
+                            }
+                          } else {
+                            setSelectedDays([...selectedDays, index]);
+                          }
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+                          isSelected
+                            ? "bg-brand text-white border-brand shadow-sm"
+                            : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                        }`}
+                      >
                         {day}
-                      </option>
-                    ))}
-                  </select>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedDays.length === 7) {
+                        setSelectedDays([1]);
+                      } else {
+                        setSelectedDays([0, 1, 2, 3, 4, 5, 6]);
+                      }
+                    }}
+                    className="px-3 py-2 rounded-xl text-xs font-extrabold bg-[#F3F4F6] text-gray-700 hover:bg-gray-200 transition-all border border-gray-200 ml-auto"
+                  >
+                    {selectedDays.length === 7 ? "Quitar Todos" : "Todos los días"}
+                  </button>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Departure Time */}
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Hora de Salida</label>
